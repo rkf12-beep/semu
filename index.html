@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2027년 세무 달력</title>
+  <style>
+    :root {
+      --bg-page: #f4f6f9;
+      --bg-card: #ffffff;
+      --bg-muted: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #1e293b;
+      --text-sub: #64748b;
+      --text-sun: #dc2626;
+      --text-sat: #2563eb;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --today-ring: #0f766e;
+      --today-bg: #f0fdfa;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.07);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "부드러운 굴림", "굴림체", Gulim, 굴림, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px 14px 40px;
+      background: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* 상단 헤더 */
+    .header-card {
+      padding: 20px 22px 18px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #0f172a;
+    }
+
+    .year-badge {
+      display: inline-block;
+      padding: 2px 9px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid #bfdbfe;
+      border-radius: 999px;
+    }
+
+    .month-nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-btn {
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 1rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      background: var(--bg-muted);
+      border-color: #94a3b8;
+    }
+
+    .nav-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .current-month-label {
+      min-width: 118px;
+      text-align: center;
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    /* 1~12월 빠른 이동 버튼 */
+    .month-pills {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .month-pill {
+      padding: 7px 4px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-muted);
+      color: var(--text-sub);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .month-pill:hover {
+      background: #e2e8f0;
+      color: var(--text-main);
+    }
+
+    .month-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+    }
+
+    /* 카테고리 범례 */
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--text-sub);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+
+    /* 달력 그리드 */
+    .calendar-card {
+      overflow: hidden;
+      user-select: none;
+      touch-action: pan-y;
+    }
+
+    .weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      background: var(--bg-muted);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .weekday {
+      padding: 10px 6px;
+      text-align: center;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .weekday.sun {
+      color: var(--text-sun);
+    }
+
+    .weekday.sat {
+      color: var(--text-sat);
+    }
+
+    .days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+
+    .day-cell {
+      min-height: 94px;
+      padding: 8px 7px 7px;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+      transition: background 0.14s, box-shadow 0.14s;
+      position: relative;
+      text-align: left;
+    }
+
+    .day-cell:nth-child(7n) {
+      border-right: none;
+    }
+
+    .day-cell.empty {
+      background: #fafbfc;
+      cursor: default;
+    }
+
+    .day-cell:not(.empty):hover {
+      background: #f8fafc;
+    }
+
+    .day-cell.today {
+      background: var(--today-bg);
+      box-shadow: inset 0 0 0 2px var(--today-ring);
+    }
+
+    .day-cell.selected {
+      background: var(--accent-soft);
+      box-shadow: inset 0 0 0 2px var(--accent);
+    }
+
+    .day-cell.today.selected {
+      box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 1px var(--today-ring);
+    }
+
+    .day-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .day-num {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.2;
+    }
+
+    .day-cell.sun .day-num,
+    .day-cell.holiday .day-num {
+      color: var(--text-sun);
+    }
+
+    .day-cell.sat:not(.holiday) .day-num {
+      color: var(--text-sat);
+    }
+
+    .today-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #ffffff;
+      background: var(--today-ring);
+      padding: 1px 5px;
+      border-radius: 4px;
+      line-height: 1.2;
+    }
+
+    .holiday-name {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #db2777;
+      background: #fdf2f8;
+      border-radius: 4px;
+      padding: 1px 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.3;
+    }
+
+    .day-dots {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: auto;
+      padding-top: 2px;
+    }
+
+    .day-dots .dot {
+      width: 8px;
+      height: 8px;
+    }
+
+    /* 선택 날짜 상세 패널 */
+    .detail-card {
+      padding: 18px 20px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .clear-btn {
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-sub);
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .clear-btn:hover {
+      background: var(--bg-muted);
+      color: var(--text-main);
+    }
+
+    .empty-msg {
+      margin: 4px 0;
+      font-size: 0.9rem;
+      color: var(--text-sub);
+    }
+
+    .event-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .event-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-muted);
+    }
+
+    .event-item .dot {
+      margin-top: 6px;
+      width: 10px;
+      height: 10px;
+    }
+
+    .event-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .event-top {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .cat-tag {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      color: #ffffff;
+      line-height: 1.3;
+    }
+
+    .event-title {
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .shift-note {
+      margin-top: 4px;
+      font-size: 0.78rem;
+      color: var(--text-sub);
+    }
+
+    /* M월 세무 일정 목록 */
+    .monthly-card {
+      padding: 18px 20px;
+    }
+
+    .monthly-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #ffffff;
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s;
+    }
+
+    .monthly-item:hover {
+      background: var(--accent-soft);
+      border-color: #93c5fd;
+    }
+
+    .monthly-item.is-selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .monthly-date {
+      min-width: 72px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text-main);
+      padding-top: 2px;
+    }
+
+    .monthly-date.sun,
+    .monthly-date.holiday {
+      color: var(--text-sun);
+    }
+
+    .monthly-date.sat:not(.holiday) {
+      color: var(--text-sat);
+    }
+
+    /* 하단 안내 문구 */
+    .footer-notice {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-sub);
+      padding: 6px 10px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 720px) {
+      body {
+        padding: 12px 8px 28px;
+      }
+
+      .header-card {
+        padding: 16px 14px 14px;
+      }
+
+      .app-title {
+        font-size: 1.28rem;
+      }
+
+      .month-pills {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+      }
+
+      .day-cell {
+        min-height: 72px;
+        padding: 6px 4px 5px;
+      }
+
+      .day-num {
+        font-size: 0.86rem;
+      }
+
+      .holiday-name {
+        font-size: 0.65rem;
+      }
+
+      .monthly-date {
+        min-width: 62px;
+        font-size: 0.82rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="card header-card" aria-label="달력 탐색 및 범례">
+      <div class="header-top">
+        <div class="title-group">
+          <h1 class="app-title">2027년 세무 달력</h1>
+          <span class="year-badge">2027 고정</span>
+        </div>
+        <div class="month-nav">
+          <button type="button" id="prevMonthBtn" class="nav-btn" aria-label="이전 달">◀</button>
+          <div id="currentMonthLabel" class="current-month-label">2027년 1월</div>
+          <button type="button" id="nextMonthBtn" class="nav-btn" aria-label="다음 달">▶</button>
+        </div>
+      </div>
+
+      <div id="monthPills" class="month-pills" role="tablist" aria-label="월 선택"></div>
+      <div id="legend" class="legend" aria-label="일정 카테고리 범례"></div>
+    </section>
+
+    <section class="card calendar-card" id="calendarSwipeArea" aria-label="월간 달력">
+      <div class="weekdays">
+        <div class="weekday sun">일</div>
+        <div class="weekday">월</div>
+        <div class="weekday">화</div>
+        <div class="weekday">수</div>
+        <div class="weekday">목</div>
+        <div class="weekday">금</div>
+        <div class="weekday sat">토</div>
+      </div>
+      <div id="daysGrid" class="days-grid"></div>
+    </section>
+
+    <section class="card detail-card" id="detailPanel" aria-live="polite">
+      <div class="section-header">
+        <h2 id="detailTitle" class="section-title">날짜를 선택하세요</h2>
+        <button type="button" id="clearSelectionBtn" class="clear-btn" hidden>선택 해제</button>
+      </div>
+      <div id="detailContent">
+        <p class="empty-msg">달력에서 날짜를 누르면 해당 일자의 세무 일정과 공휴일을 확인할 수 있습니다.</p>
+      </div>
+    </section>
+
+    <section class="card monthly-card" aria-label="월간 세무 일정 목록">
+      <div class="section-header">
+        <h2 id="monthlyTitle" class="section-title">1월 세무 일정</h2>
+      </div>
+      <div id="monthlyList"></div>
+    </section>
+
+    <footer class="footer-notice">
+      기본 법정 기한 기준입니다. 설·추석 등 변동 공휴일과 세법 개정, 지자체 납기는 국세청 홈택스·지자체 공고로 확인하세요.
+    </footer>
+  </main>
+
+  <script>
+    /* =========================================================================
+     * [설정 영역] 공휴일, 카테고리 색상, 반복 일정, 고정 일정을 한곳에서 관리합니다.
+     * ========================================================================= */
+    const TAX_CALENDAR_CONFIG = {
+      year: 2027,
+
+      // 일정 카테고리 및 색상
+      categories: {
+        "원천세": "#3b82f6",
+        "부가가치세": "#10b981",
+        "소득세": "#f59e0b",
+        "법인세": "#8b5cf6",
+        "재산세·종부세": "#ef4444",
+        "4대보험": "#0ea5e9",
+        "기타 신고": "#6b7280",
+        "공휴일": "#db2777"
+      },
+
+      // 2027년 공휴일 ("YYYY-MM-DD": "공휴일명")
+      holidays: {
+        "2027-01-01": "신정",
+        "2027-02-06": "설날 연휴",
+        "2027-02-07": "설날",
+        "2027-02-08": "설날 연휴",
+        "2027-02-09": "설날 대체공휴일",
+        "2027-03-01": "삼일절",
+        "2027-05-01": "노동절",
+        "2027-05-03": "노동절 대체공휴일",
+        "2027-05-05": "어린이날",
+        "2027-05-13": "부처님오신날",
+        "2027-06-06": "현충일",
+        "2027-07-17": "제헌절",
+        "2027-07-19": "제헌절 대체공휴일",
+        "2027-08-15": "광복절",
+        "2027-08-16": "광복절 대체공휴일",
+        "2027-09-14": "추석 연휴",
+        "2027-09-15": "추석",
+        "2027-09-16": "추석 연휴",
+        "2027-10-03": "개천절",
+        "2027-10-04": "개천절 대체공휴일",
+        "2027-10-09": "한글날",
+        "2027-10-11": "한글날 대체공휴일",
+        "2027-12-25": "성탄절",
+        "2027-12-27": "성탄절 대체공휴일"
+      },
+
+      // 매월 반복 일정 (day: 일자 또는 "last")
+      recurringEvents: [
+        { day: 10, category: "원천세", title: "원천세 신고·납부 (전월 지급분)" },
+        { day: 10, category: "4대보험", title: "4대보험료 납부 (국민연금·건강·고용·산재, 전월분)" },
+        { day: 10, category: "기타 신고", title: "증권거래세 신고·납부 (전월 거래분, 기한 확인 필요)" },
+        { day: 15, category: "기타 신고", title: "근로내용 확인신고서 제출 (전월분)" },
+        { day: "last", category: "원천세", title: "간이지급명세서 제출 (전월 지급분)" }
+      ],
+
+      // 2027년 고정 일정 (noShift: true 이면 토·일·공휴일이어도 다음 영업일로 옮기지 않음)
+      fixedEvents: [
+        { date: "2027-01-14", category: "원천세", title: "회사 연말정산 일괄제공 신청 마감 (회사 담당자)" },
+        { date: "2027-01-15", category: "원천세", title: "연말정산 간소화서비스 개통 (2026년 귀속, 홈택스)", noShift: true },
+        { date: "2027-01-19", category: "원천세", title: "연말정산 일괄제공 동의 마감 (근로자, 이직자)" },
+        { date: "2027-01-20", category: "원천세", title: "연말정산 최종 확정자료 제공 시작 (홈택스)", noShift: true },
+        { date: "2027-01-25", category: "부가가치세", title: "부가가치세 확정신고·납부 (2026년 2기: 7~12월분)" },
+        { date: "2027-02-10", category: "소득세", title: "사업장현황신고 (면세사업자)" },
+        { date: "2027-02-26", category: "원천세", title: "회사 연말정산 서류 제출 마감 (회사별 확인, 2월 급여 지급 전)" },
+        { date: "2027-03-10", category: "원천세", title: "근로·사업소득 지급명세서 제출" },
+        { date: "2027-03-31", category: "법인세", title: "법인세 신고·납부 (12월 결산 법인)" },
+        { date: "2027-04-25", category: "부가가치세", title: "부가가치세 예정신고·납부 (법인) / 예정고지 확인 (개인)" },
+        { date: "2027-05-01", category: "소득세", title: "종합소득세 신고 기간 시작 (2026년 귀속)", noShift: true },
+        { date: "2027-05-31", category: "소득세", title: "종합소득세 신고·납부 마감 (2026년 귀속)" },
+        { date: "2027-06-30", category: "소득세", title: "성실신고확인대상자 종합소득세 신고" },
+        { date: "2027-07-25", category: "부가가치세", title: "부가가치세 확정신고·납부 (2027년 1기: 1~6월분)" },
+        { date: "2027-07-31", category: "재산세·종부세", title: "재산세 1기분 납부 (주택·건축물 등, 과세대상별 확인)" },
+        { date: "2027-07-31", category: "기타 신고", title: "주민세 종업원분 신고·납부 (기한 확인 필요)" },
+        { date: "2027-08-31", category: "법인세", title: "법인세 중간예납 납부 (12월 결산 법인)" },
+        { date: "2027-09-30", category: "재산세·종부세", title: "재산세 납부 기한 (토지분 등, 과세대상별 확인)" },
+        { date: "2027-10-25", category: "부가가치세", title: "부가가치세 예정신고·납부 (법인) / 예정고지 확인 (개인)" },
+        { date: "2027-12-01", category: "재산세·종부세", title: "종합부동산세 신고 기간 시작", noShift: true },
+        { date: "2027-12-15", category: "재산세·종부세", title: "종합부동산세 신고·납부 마감" }
+      ]
+    };
+
+    /* =========================================================================
+     * 날짜 및 일정 처리 로직
+     * ========================================================================= */
+    const WEEKDAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
+
+    function pad2(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function toDateStr(year, month, day) {
+      return `${year}-${pad2(month)}-${pad2(day)}`;
+    }
+
+    function parseDateStr(dateStr) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatDateObj(dateObj) {
+      return toDateStr(dateObj.getFullYear(), dateObj.getMonth() + 1, dateObj.getDate());
+    }
+
+    function formatShortMD(dateStr) {
+      const d = parseDateStr(dateStr);
+      return `${d.getMonth() + 1}/${d.getDate()}(${WEEKDAY_NAMES[d.getDay()]})`;
+    }
+
+    function formatFullDate(dateStr) {
+      const d = parseDateStr(dateStr);
+      return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEKDAY_NAMES[d.getDay()]})`;
+    }
+
+    function isNonBusinessDay(dateStr) {
+      const d = parseDateStr(dateStr);
+      const dayOfWeek = d.getDay();
+      if (dayOfWeek === 0 || dayOfWeek === 6) return true;
+      return Boolean(TAX_CALENDAR_CONFIG.holidays[dateStr]);
+    }
+
+    function getNextBusinessDay(dateStr) {
+      let current = parseDateStr(dateStr);
+      while (isNonBusinessDay(formatDateObj(current))) {
+        current.setDate(current.getDate() + 1);
+      }
+      return formatDateObj(current);
+    }
+
+    function buildEventsMap() {
+      const { year, holidays, recurringEvents, fixedEvents } = TAX_CALENDAR_CONFIG;
+      const rawEvents = [];
+
+      // 1) 공휴일 등록 (이동 안 함)
+      Object.entries(holidays).forEach(([dateStr, name]) => {
+        rawEvents.push({
+          originalDate: dateStr,
+          effectiveDate: dateStr,
+          category: "공휴일",
+          title: name,
+          isHoliday: true,
+          shifted: false
+        });
+      });
+
+      // 2) 매월 반복 일정 생성
+      for (let m = 1; m <= 12; m++) {
+        const lastDay = new Date(year, m, 0).getDate();
+        recurringEvents.forEach((item) => {
+          const dayNum = item.day === "last" ? lastDay : item.day;
+          const originalDate = toDateStr(year, m, dayNum);
+          const effectiveDate = item.noShift ? originalDate : getNextBusinessDay(originalDate);
+          rawEvents.push({
+            originalDate,
+            effectiveDate,
+            category: item.category,
+            title: item.title,
+            isHoliday: false,
+            shifted: effectiveDate !== originalDate
+          });
+        });
+      }
+
+      // 3) 고정 일정 등록
+      fixedEvents.forEach((item) => {
+        const originalDate = item.date;
+        const effectiveDate = item.noShift ? originalDate : getNextBusinessDay(originalDate);
+        rawEvents.push({
+          originalDate,
+          effectiveDate,
+          category: item.category,
+          title: item.title,
+          isHoliday: false,
+          shifted: effectiveDate !== originalDate
+        });
+      });
+
+      // effectiveDate 기준 그룹화
+      const map = {};
+      rawEvents.forEach((ev) => {
+        if (!map[ev.effectiveDate]) {
+          map[ev.effectiveDate] = [];
+        }
+        map[ev.effectiveDate].push(ev);
+      });
+
+      // 같은 날짜 내 정렬: 공휴일 먼저, 그 외 카테고리/제목 순
+      Object.keys(map).forEach((dateStr) => {
+        map[dateStr].sort((a, b) => {
+          if (a.isHoliday !== b.isHoliday) return a.isHoliday ? -1 : 1;
+          return 0;
+        });
+      });
+
+      return map;
+    }
+
+    /* =========================================================================
+     * 상태 및 렌더링
+     * ========================================================================= */
+    const eventsByDate = buildEventsMap();
+
+    const now = new Date();
+    const todayStr = formatDateObj(now);
+    const initialMonth = now.getFullYear() === TAX_CALENDAR_CONFIG.year ? now.getMonth() + 1 : 1;
+
+    const state = {
+      month: initialMonth,
+      selectedDate: null
+    };
+
+    const prevMonthBtn = document.getElementById("prevMonthBtn");
+    const nextMonthBtn = document.getElementById("nextMonthBtn");
+    const currentMonthLabel = document.getElementById("currentMonthLabel");
+    const monthPillsEl = document.getElementById("monthPills");
+    const legendEl = document.getElementById("legend");
+    const daysGridEl = document.getElementById("daysGrid");
+    const detailTitleEl = document.getElementById("detailTitle");
+    const detailContentEl = document.getElementById("detailContent");
+    const clearSelectionBtn = document.getElementById("clearSelectionBtn");
+    const monthlyTitleEl = document.getElementById("monthlyTitle");
+    const monthlyListEl = document.getElementById("monthlyList");
+    const calendarSwipeArea = document.getElementById("calendarSwipeArea");
+
+    function renderLegend() {
+      legendEl.innerHTML = "";
+      Object.entries(TAX_CALENDAR_CONFIG.categories).forEach(([name, color]) => {
+        const item = document.createElement("span");
+        item.className = "legend-item";
+        item.innerHTML = `<span class="dot" style="background:${color}"></span><span>${name}</span>`;
+        legendEl.appendChild(item);
+      });
+    }
+
+    function renderMonthPills() {
+      monthPillsEl.innerHTML = "";
+      for (let m = 1; m <= 12; m++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `month-pill${state.month === m ? " active" : ""}`;
+        btn.textContent = `${m}월`;
+        btn.setAttribute("role", "tab");
+        btn.setAttribute("aria-selected", String(state.month === m));
+        btn.addEventListener("click", () => setMonth(m));
+        monthPillsEl.appendChild(btn);
+      }
+    }
+
+    function renderCalendar() {
+      const year = TAX_CALENDAR_CONFIG.year;
+      const month = state.month;
+
+      currentMonthLabel.textContent = `${year}년 ${month}월`;
+      prevMonthBtn.disabled = month <= 1;
+      nextMonthBtn.disabled = month >= 12;
+
+      renderMonthPills();
+
+      const firstDayOfWeek = new Date(year, month - 1, 1).getDay();
+      const daysInMonth = new Date(year, month, 0).getDate();
+      const totalCells = Math.ceil((firstDayOfWeek + daysInMonth) / 7) * 7;
+
+      daysGridEl.innerHTML = "";
+
+      for (let idx = 0; idx < totalCells; idx++) {
+        const dayNum = idx - firstDayOfWeek + 1;
+
+        if (dayNum < 1 || dayNum > daysInMonth) {
+          const emptyCell = document.createElement("div");
+          emptyCell.className = "day-cell empty";
+          daysGridEl.appendChild(emptyCell);
+          continue;
+        }
+
+        const dateStr = toDateStr(year, month, dayNum);
+        const dayOfWeek = idx % 7;
+        const holidayName = TAX_CALENDAR_CONFIG.holidays[dateStr];
+        const dayEvents = eventsByDate[dateStr] || [];
+
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = "day-cell";
+        if (dayOfWeek === 0) cell.classList.add("sun");
+        if (dayOfWeek === 6) cell.classList.add("sat");
+        if (holidayName) cell.classList.add("holiday");
+        if (dateStr === todayStr) cell.classList.add("today");
+        if (dateStr === state.selectedDate) cell.classList.add("selected");
+
+        cell.setAttribute("aria-label", formatFullDate(dateStr));
+
+        const header = document.createElement("div");
+        header.className = "day-header";
+
+        const numSpan = document.createElement("span");
+        numSpan.className = "day-num";
+        numSpan.textContent = String(dayNum);
+        header.appendChild(numSpan);
+
+        if (dateStr === todayStr) {
+          const todayBadge = document.createElement("span");
+          todayBadge.className = "today-badge";
+          todayBadge.textContent = "오늘";
+          header.appendChild(todayBadge);
+        }
+
+        cell.appendChild(header);
+
+        if (holidayName) {
+          const holiEl = document.createElement("div");
+          holiEl.className = "holiday-name";
+          holiEl.textContent = holidayName;
+          holiEl.title = holidayName;
+          cell.appendChild(holiEl);
+        }
+
+        if (dayEvents.length > 0) {
+          const dotsWrap = document.createElement("div");
+          dotsWrap.className = "day-dots";
+          // 일정 종류별 색 점 표시 (중복 카테고리 제거)
+          const uniqueCategories = [...new Set(dayEvents.map((e) => e.category))];
+          uniqueCategories.forEach((cat) => {
+            const dot = document.createElement("span");
+            dot.className = "dot";
+            dot.style.background = TAX_CALENDAR_CONFIG.categories[cat] || "#6b7280";
+            dot.title = cat;
+            dotsWrap.appendChild(dot);
+          });
+          cell.appendChild(dotsWrap);
+        }
+
+        cell.addEventListener("click", () => toggleDateSelection(dateStr));
+        daysGridEl.appendChild(cell);
+      }
+    }
+
+    function createShiftNoteElement(ev) {
+      if (!ev.shifted) return null;
+      const note = document.createElement("div");
+      note.className = "shift-note";
+      note.textContent = `원래 기한 ${formatShortMD(ev.originalDate)} → ${formatShortMD(ev.effectiveDate)}까지로 적용`;
+      return note;
+    }
+
+    function renderDetailPanel() {
+      if (!state.selectedDate) {
+        detailTitleEl.textContent = "날짜를 선택하세요";
+        clearSelectionBtn.hidden = true;
+        detailContentEl.innerHTML = `<p class="empty-msg">달력에서 날짜를 누르면 해당 일자의 세무 일정과 공휴일을 확인할 수 있습니다.</p>`;
+        return;
+      }
+
+      detailTitleEl.textContent = formatFullDate(state.selectedDate);
+      clearSelectionBtn.hidden = false;
+
+      const dayEvents = eventsByDate[state.selectedDate] || [];
+      if (dayEvents.length === 0) {
+        detailContentEl.innerHTML = `<p class="empty-msg">등록된 세무 일정이나 공휴일이 없습니다.</p>`;
+        return;
+      }
+
+      const ul = document.createElement("ul");
+      ul.className = "event-list";
+
+      dayEvents.forEach((ev) => {
+        const li = document.createElement("li");
+        li.className = "event-item";
+        const color = TAX_CALENDAR_CONFIG.categories[ev.category] || "#6b7280";
+
+        const dot = document.createElement("span");
+        dot.className = "dot";
+        dot.style.background = color;
+        li.appendChild(dot);
+
+        const body = document.createElement("div");
+        body.className = "event-body";
+
+        const top = document.createElement("div");
+        top.className = "event-top";
+
+        const tag = document.createElement("span");
+        tag.className = "cat-tag";
+        tag.style.background = color;
+        tag.textContent = ev.category;
+
+        const title = document.createElement("span");
+        title.className = "event-title";
+        title.textContent = ev.title;
+
+        top.appendChild(tag);
+        top.appendChild(title);
+        body.appendChild(top);
+
+        const shiftNote = createShiftNoteElement(ev);
+        if (shiftNote) body.appendChild(shiftNote);
+
+        li.appendChild(body);
+        ul.appendChild(li);
+      });
+
+      detailContentEl.innerHTML = "";
+      detailContentEl.appendChild(ul);
+    }
+
+    function renderMonthlyList() {
+      const year = TAX_CALENDAR_CONFIG.year;
+      const month = state.month;
+      const prefix = `${year}-${pad2(month)}-`;
+
+      monthlyTitleEl.textContent = `${month}월 세무 일정`;
+
+      const monthEntries = Object.keys(eventsByDate)
+        .filter((d) => d.startsWith(prefix))
+        .sort()
+        .flatMap((dateStr) =>
+          eventsByDate[dateStr].map((ev) => ({ dateStr, ev }))
+        );
+
+      if (monthEntries.length === 0) {
+        monthlyListEl.innerHTML = `<p class="empty-msg">${month}월에 등록된 일정이 없습니다.</p>`;
+        return;
+      }
+
+      const ul = document.createElement("ul");
+      ul.className = "event-list";
+
+      monthEntries.forEach(({ dateStr, ev }) => {
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `monthly-item${state.selectedDate === dateStr ? " is-selected" : ""}`;
+
+        const d = parseDateStr(dateStr);
+        const dow = d.getDay();
+        const isHoli = Boolean(TAX_CALENDAR_CONFIG.holidays[dateStr]);
+
+        const dateEl = document.createElement("div");
+        dateEl.className = "monthly-date";
+        if (dow === 0) dateEl.classList.add("sun");
+        if (dow === 6) dateEl.classList.add("sat");
+        if (isHoli) dateEl.classList.add("holiday");
+        dateEl.textContent = formatShortMD(dateStr);
+
+        const body = document.createElement("div");
+        body.className = "event-body";
+
+        const top = document.createElement("div");
+        top.className = "event-top";
+
+        const color = TAX_CALENDAR_CONFIG.categories[ev.category] || "#6b7280";
+        const tag = document.createElement("span");
+        tag.className = "cat-tag";
+        tag.style.background = color;
+        tag.textContent = ev.category;
+
+        const title = document.createElement("span");
+        title.className = "event-title";
+        title.textContent = ev.title;
+
+        top.appendChild(tag);
+        top.appendChild(title);
+        body.appendChild(top);
+
+        const shiftNote = createShiftNoteElement(ev);
+        if (shiftNote) body.appendChild(shiftNote);
+
+        btn.appendChild(dateEl);
+        btn.appendChild(body);
+        btn.addEventListener("click", () => selectDateFromList(dateStr));
+
+        li.appendChild(btn);
+        ul.appendChild(li);
+      });
+
+      monthlyListEl.innerHTML = "";
+      monthlyListEl.appendChild(ul);
+    }
+
+    function renderAll() {
+      renderCalendar();
+      renderDetailPanel();
+      renderMonthlyList();
+    }
+
+    /* =========================================================================
+     * 사용자 인터랙션 (월 이동, 날짜 선택, 키보드, 스와이프)
+     * ========================================================================= */
+    function setMonth(nextMonth) {
+      if (nextMonth < 1 || nextMonth > 12 || nextMonth === state.month) return;
+      state.month = nextMonth;
+      state.selectedDate = null;
+      renderAll();
+    }
+
+    function toggleDateSelection(dateStr) {
+      state.selectedDate = state.selectedDate === dateStr ? null : dateStr;
+      renderAll();
+    }
+
+    function selectDateFromList(dateStr) {
+      const d = parseDateStr(dateStr);
+      state.month = d.getMonth() + 1;
+      state.selectedDate = dateStr;
+      renderAll();
+      document.getElementById("detailPanel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    prevMonthBtn.addEventListener("click", () => setMonth(state.month - 1));
+    nextMonthBtn.addEventListener("click", () => setMonth(state.month + 1));
+    clearSelectionBtn.addEventListener("click", () => {
+      state.selectedDate = null;
+      renderAll();
+    });
+
+    // 키보드 좌우 화살표 월 넘김
+    document.addEventListener("keydown", (e) => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+      if (e.key === "ArrowLeft") {
+        setMonth(state.month - 1);
+      } else if (e.key === "ArrowRight") {
+        setMonth(state.month + 1);
+      }
+    });
+
+    // 모바일 좌우 스와이프 월 넘김
+    let touchStartX = null;
+    let touchStartY = null;
+
+    calendarSwipeArea.addEventListener("touchstart", (e) => {
+      if (e.changedTouches.length !== 1) return;
+      touchStartX = e.changedTouches[0].clientX;
+      touchStartY = e.changedTouches[0].clientY;
+    }, { passive: true });
+
+    calendarSwipeArea.addEventListener("touchend", (e) => {
+      if (touchStartX === null || e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      touchStartX = null;
+      touchStartY = null;
+
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        if (dx > 0) {
+          setMonth(state.month - 1);
+        } else {
+          setMonth(state.month + 1);
+        }
+      }
+    }, { passive: true });
+
+    // 초기 렌더링
+    renderLegend();
+    renderAll();
+  </script>
+</body>
+</html>
